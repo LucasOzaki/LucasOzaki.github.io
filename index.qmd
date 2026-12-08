@@ -21,6 +21,9 @@ about:
     - icon: github
       text: GitHub
       href: "https://github.com/LucasOzaki"
+    - icon: file-earmark-pdf
+      text: CV
+      href: "files/CV_LucasOzaki.pdf"
 ---
 
 PhD candidate in Mathematics at [IBILCE-UNESP](https://www.ibilce.unesp.br/) (São José do Rio Preto, Brazil), in a joint degree with the [Universidad de Sevilla](https://www.us.es/) (Spain), under the supervision of
