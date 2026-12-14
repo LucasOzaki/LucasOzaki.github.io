@@ -26,3 +26,5 @@ venv/
 
 # Drafts, not published yet (remove the line to publish)
 notes/differential-topology/
+notes/megaminx/
+manim/megaminx/

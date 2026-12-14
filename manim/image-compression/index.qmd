@@ -1,0 +1,124 @@
+---
+title: "Mathematics of Image compression"
+description: "Coordinates in an orthonormal basis, projections, the singular value decomposition, the covariance matrix and the best basis, and the logos of the Universidad de Sevilla and of Unesp rebuilt from k eigenvectors."
+date: 2026-12-12
+categories: [Linear algebra, Applications]
+image: thumbnail.png
+code-annotations: below   # explanations always visible under each code block
+---
+
+<!-- DRAFT, not published yet: see the comment at the top of notes/image-compression/index.qmd. -->
+
+Each chapter of this video goes with a section of the note [Linear algebra and image compression](../../notes/image-compression/index.qmd), which has an interactive figure for each idea. At the end, the method rebuilds the logos of the Universidad de Sevilla and of Unesp from the first $k$ eigenvectors of each colour.
+
+{{< video image-compression.mp4 >}}
+
+::: {.callout-note collapse="true" appearance="simple" icon="false"}
+## The 8 chapters (click on a time to jump to it)
+
+| Time | Chapter |
+|:--|:--|
+| [0:05](?t=5) | 1. An image is a matrix |
+| [0:37](?t=37) | 2. Coordinates in an orthonormal basis |
+| [1:26](?t=86) | 3. Projection: the best approximation |
+| [2:01](?t=121) | 4. The singular value decomposition |
+| [3:14](?t=194) | 5. A sum of rank-one matrices |
+| [4:07](?t=247) | 6. The covariance matrix |
+| [5:03](?t=303) | 7. The best basis |
+| [6:09](?t=369) | 8. Compressing two logos |
+
+: {tbl-colwidths="[15,85]"}
+:::
+
+Made with [Manim Community v0.22](https://docs.manim.community/). The excerpts below are the main parts of the code, each followed by a short explanation.
+
+## How the code works
+
+### 1. The method, through the SVD
+
+```python
+class Compressor:
+    def __init__(self, name):
+        self.img = load_rgb(name)
+        self.m, self.n, _ = self.img.shape
+        self.ch = []
+        for c in range(3):
+            A = self.img[:, :, c]
+            mean = A.mean(axis=1, keepdims=True)                                     # <1>
+            U, S, Vt = np.linalg.svd(A - mean, full_matrices=False)                  # <2>
+            self.ch.append((mean, U, S, Vt))
+```
+1. The mean of each row, subtracted so that the rows add up to $0$, as the definition of the covariance matrix requires, and added back in the picture.
+2. The columns of `U` are the eigenvectors of $C=\frac{1}{n-1}AA^t$ in decreasing order of the eigenvalues $\gamma_i=\sigma_i^2/(n-1)$: the best basis. The SVD finds them without forming the $m\times m$ matrix $C$.
+
+### 2. The picture for a given $k$
+
+```python
+    def image(self, k):
+        ...
+            for mean, U, S, Vt in self.ch:
+                out.append(mean + (U[:, :k] * S[:k]) @ Vt[:k])                        # <1>
+            X = np.clip(np.rint(np.stack(out, axis=2)), 0, 255).astype(np.uint8)     # <2>
+```
+1. $MM^tA=\sigma_1u_1v_1^t+\cdots+\sigma_ku_kv_k^t$, with $M=[u_1\ \cdots\ u_k]$: projecting every column on the best basis is keeping the first $k$ terms of the SVD.
+2. Values outside $[0,255]$ are cut before they become 8-bit numbers. Without this, $256$ would become $0$ and $-1$ would become $255$, which is where the blotches of Exercise 7 of the note come from.
+
+### 3. A picture that follows $k$
+
+```python
+            im = pixel_image(comp.image(1), h).move_to(P(cx, -0.35))
+            bgc = card(im)
+
+            def upd(mob, comp=comp, cx=cx):
+                mob.pixel_array = comp.image(round(kt.get_value()))                  # <1>
+                return mob
+            im.add_updater(upd)
+        ...
+        for target, rt in ((3, 1.5), (10, 2.5), (30, 3.0), (60, 2.5), (100, 2.5)):
+            self.play(kt.animate.set_value(target), run_time=rt, rate_func=linear)    # <2>
+```
+1. Each frame replaces the pixels of the image by the reconstruction with the current $k$; the reconstructions are computed once for each $k$ and kept.
+2. $k$ is a `ValueTracker`, which the animation moves from $1$ to $100$.
+
+### 4. The best line, turning
+
+```python
+        def upd_ro(m):
+            uu = u()
+            S = float(uu @ Cm @ uu)                                                  # <1>
+            Sv.set_value(S)
+            Ev.set_value(12 - S)                                                     # <2>
+```
+1. $S_u^2=u^tCu$ for the current unit vector $u$, with $C=\frac15\begin{bmatrix}42&16\\16&18\end{bmatrix}$ the covariance matrix of the six points.
+2. The error is the trace of $C$, $12$, minus the variance: the two numbers on the screen always add up to $12$.
+
+```{=html}
+<script>
+// A link to this page ending in ?t=70 starts the video at 1:10 (used by the links in the note);
+// the times in the table of chapters jump inside the video without reloading the page.
+(function () {
+  function seek(t) {
+    const v = document.querySelector("video");
+    if (!v) return;
+    const go = function () { v.currentTime = t; v.scrollIntoView({ block: "center" }); };
+    if (v.readyState >= 1) go(); else v.addEventListener("loadedmetadata", go, { once: true });
+  }
+  window.addEventListener("load", function () {
+    const t = parseFloat(new URLSearchParams(location.search).get("t"));
+    if (t >= 0) seek(t);
+    // the links of the table (Quarto may rewrite them as full addresses, so compare the resolved ones)
+    const here = function (p) { return p.replace(/index\.html$/, ""); };
+    document.querySelectorAll("a").forEach(function (a) {
+      if (!/^\?t=/.test(a.search) || here(a.pathname) !== here(location.pathname)) return;
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        const s = parseFloat(a.search.slice(3));
+        history.replaceState(null, "", "?t=" + s);
+        seek(s);
+        document.querySelector("video").play().catch(function () {});
+      });
+    });
+  });
+})();
+</script>
+```
