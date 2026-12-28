@@ -33,7 +33,7 @@ PhD candidate in Mathematics at [IBILCE-UNESP](https://www.ibilce.unesp.br/) (SÃ
 
 ## Research interests
 
- Mainly interested in mathematical analysis, and my research concerns the study of qualitative properties of Generalized ODEs, Generalized Stochastic Equations, Interactive Fuzzy Differential Equations and their relation with dynamical systems.
+I am mainly interested in mathematical analysis, and my research concerns the study of qualitative properties of Generalized ODEs, Generalized Stochastic Equations, Random Generalized ODEs, and Interactive Fuzzy Differential Equations, and their relation with non-linear dynamical systems. I also have an increasing interest in the mathematics behind AI engineering and LLM development.
 
 ## Short bio
 
